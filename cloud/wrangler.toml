@@ -1,0 +1,55 @@
+name = "smart-pump-cloud"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "smart-pump-cloud"
+database_id = "YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[triggers]
+# 1-minute Dead-Plug Offline Watchdog (checks all accounts & sends offline alerts)
+crons = ["* * * * *"]
+
+[vars]
+APP_NAME = "Smart Pump Cloud"
+DEFAULT_OFFLINE_TIMEOUT_SEC = "300"
+# PUBLIC_BASE_URL = "https://api.yourbrand.com"
+
+# ---------------------------------------------------------------------------
+# Secrets (set via `wrangler secret put <NAME>` — never commit to git):
+#   SESSION_SECRET       - 32+ byte secret for HttpOnly HMAC session cookies
+#   RESEND_API_KEY       - Email alerts (Resend REST API)
+#   RESEND_FROM          - Verified sender e.g. "Smart Pump Alerts <alerts@yourbrand.com>"
+#   TWILIO_ACCOUNT_SID   - Optional SMS alerts
+#   TWILIO_AUTH_TOKEN    - Optional SMS alerts
+#   TWILIO_FROM          - Optional Twilio phone number e.g. "+15551234567"
+#   VAPID_PUBLIC_KEY     - Web Push VAPID public key (65-byte uncompressed base64url)
+#   VAPID_PRIVATE_KEY    - Web Push VAPID private key (32-byte raw base64url)
+#   VAPID_SUBJECT        - Web Push VAPID contact e.g. "mailto:alerts@yourbrand.com"
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# Full-Scale SaaS Expansion Bindings (uncomment when upgrading from MVP -> Pro):
+#
+# 1) Pull OTA firmware hosting (.bin releases stored in Cloudflare R2):
+# [[r2_buckets]]
+# binding = "OTA_BUCKET"
+# bucket_name = "smart-pump-ota"
+#
+# 2) Async fan-out queue for high-volume email/SMS/webhook delivery:
+# [[queues.producers]]
+# binding = "ALERT_QUEUE"
+# queue = "smart-pump-alerts"
+#
+# 3) High-cardinality per-minute time-series telemetry (zero D1 write pressure):
+# [[analytics_engine_datasets]]
+# binding = "TELEMETRY_AE"
+# dataset = "smart_pump_telemetry"
+#
+# 4) Serve full React Pro Dashboard (webapp/frontend/dist) from the same Worker:
+# [assets]
+# directory = "../webapp/frontend/dist"
+# binding = "ASSETS"
+# ---------------------------------------------------------------------------

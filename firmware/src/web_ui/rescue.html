@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Pump Node — SAFE MODE RESCUE</title>
+<style>
+body{margin:0;background:#1c1917;color:#fef3c7;font-family:system-ui,sans-serif;padding:16px;max-width:720px;margin:0 auto}
+.banner{background:#b45309;color:#fff;padding:12px 16px;border-radius:10px;margin-bottom:14px}
+.card{background:#292524;border:1px solid #44403c;border-radius:10px;padding:14px;margin-bottom:14px}
+input,button{padding:8px 10px;border-radius:6px;border:1px solid #57534e;background:#1c1917;color:#fff}
+button{background:#f59e0b;color:#1c1917;font-weight:700;cursor:pointer;border:0}
+button.ok{background:#22c55e;color:#052e16}
+pre{background:#0c0a09;padding:10px;border-radius:8px;overflow:auto;max-height:260px;font-size:.78rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="banner">
+  <h2 style="margin:0 0 4px">SAFE MODE RESCUE ACTIVE</h2>
+  <div id="info">Repeated crashes detected. Pump automation disabled; relay held fail-safe.</div>
+</div>
+
+<div class="card">
+  <h3>1. Recovery OTA Flash (.bin)</h3>
+  <div class="row">
+    <input id="pw" type="password" placeholder="Local admin password (if set)">
+    <input id="md5" placeholder="Optional MD5">
+  </div>
+  <div class="row">
+    <input id="file" type="file" accept=".bin">
+    <button onclick="flash()">Flash Recovery Firmware</button>
+    <button class="ok" onclick="reboot()">Clear Safe Mode &amp; Reboot</button>
+  </div>
+  <div id="msg" style="margin-top:8px;color:#38bdf8"></div>
+</div>
+
+<div class="card">
+  <h3>2. Wi-Fi Rescue Credentials</h3>
+  <div class="row">
+    <input id="ssid" placeholder="Wi-Fi SSID">
+    <input id="wpass" type="password" placeholder="Wi-Fi Password">
+    <button class="ok" onclick="saveWifi()">Save Wi-Fi</button>
+  </div>
+</div>
+
+<div class="card">
+  <h3>3. Crash &amp; Boot Diagnostics</h3>
+  <button onclick="loadLogs()">Refresh Logs</button>
+  <pre id="logs">Loading...</pre>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+function hdrs(json){const h={};if(json)h['Content-Type']='application/json';if($('pw').value)h['X-Local-Password']=$('pw').value;return h;}
+async function init(){
+  try{
+    const d=await (await fetch('/api/status')).json();
+    $('info').textContent=`Board: ${d.board} | FW: ${d.firmware_version} | Reset: ${d.reset_reason} | Crashes: ${d.crash_count} | Heap: ${d.free_heap_bytes} B`;
+  }catch(e){}
+  loadLogs();
+}
+async function loadLogs(){try{$('logs').textContent=await (await fetch('/api/logs')).text();}catch(e){}}
+async function saveWifi(){
+  const r=await fetch('/api/config',{method:'POST',headers:hdrs(true),body:JSON.stringify({wifi_ssid:$('ssid').value,wifi_password:$('wpass').value})});
+  $('msg').textContent=r.ok?'Wi-Fi saved! Reboot to reconnect.':'Save failed: '+r.status;
+}
+function flash(){
+  const f=$('file').files[0];if(!f){$('msg').textContent='Pick a .bin file first.';return;}
+  const fd=new FormData();fd.append('firmware',f,f.name);
+  const x=new XMLHttpRequest();x.open('POST','/update',true);
+  if($('pw').value)x.setRequestHeader('X-Local-Password',$('pw').value);
+  if($('md5').value.trim())x.setRequestHeader('X-MD5',$('md5').value.trim());
+  x.onload=()=>{$('msg').textContent=x.status===200?'OTA succeeded! Rebooting...':'OTA failed: '+x.responseText;};
+  $('msg').textContent='Uploading recovery image...';x.send(fd);
+}
+async function reboot(){
+  const r=await fetch('/api/reboot',{method:'POST',headers:hdrs(true)});
+  $('msg').textContent=r.ok?'Safe Mode cleared; rebooting...':'Reboot rejected: '+r.status;
+}
+init();
+</script>
+</body>
+</html>

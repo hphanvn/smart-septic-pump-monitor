@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#09090b" />
+    <title>Smart Pump Monitor</title>
+    <script>
+      (function () {
+        try {
+          var m = localStorage.getItem('spm_theme_mode') || 'auto';
+          var h = new Date().getHours();
+          var d = m === 'dark' || (m === 'auto' && (h < 6 || h >= 19));
+          document.documentElement.classList.toggle('dark', d);
+          var tc = document.querySelector('meta[name="theme-color"]');
+          if (tc) tc.setAttribute('content', d ? '#09090b' : '#f6f7f9');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="antialiased selection:bg-sky-500/30">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

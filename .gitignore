@@ -1,0 +1,36 @@
+# PlatformIO
+firmware/.pio/
+firmware/.vscode/
+
+# Node / WebApp / Cloud
+node_modules/
+**/node_modules/
+webapp/**/dist/
+cloud/.wrangler/
+.wrangler/
+*.tsbuildinfo
+webapp/backend/data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Environment & Secrets
+.env
+.env.local
+.dev.vars
+**/.dev.vars
+webapp/.env
+webapp/backend/.env
+*.pem
+*.key
+
+# Internal / Local Tooling
+.projectmonitor/
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+*.log

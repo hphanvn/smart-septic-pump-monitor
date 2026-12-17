@@ -1,0 +1,25 @@
+{
+  "name": "smart-pump-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/cloud.test.ts",
+    "db:migrate:local": "wrangler d1 migrations apply smart-pump-cloud --local",
+    "db:migrate:remote": "wrangler d1 migrations apply smart-pump-cloud --remote",
+    "vapid:gen": "node scripts/gen-vapid.mjs"
+  },
+  "dependencies": {
+    "hono": "^4.7.4",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261127.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "wrangler": "^4.10.0"
+  }
+}

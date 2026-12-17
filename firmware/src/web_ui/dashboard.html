@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Pump Monitor</title>
+<style>
+:root{--bg:#f8fafc;--card:#ffffff;--sub:#f1f5f9;--fg:#0f172a;--mut:#64748b;--bd:#e2e8f0;--acc:#0284c7;--acc2:#0ea5e9;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;--vio:#8b5cf6;--sh:0 1px 3px rgba(15,23,42,.06);--chartbg:#f8fafc;--grid:#e2e8f0;--logbg:#0f172a}
+html.dark{--bg:#070b14;--card:#0f172a;--sub:#111c33;--fg:#f8fafc;--mut:#94a3b8;--bd:#1e293b;--acc:#38bdf8;--acc2:#0ea5e9;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--vio:#a78bfa;--sh:0 8px 24px -12px rgba(0,0,0,.55);--chartbg:#0b1220;--grid:#1e293b;--logbg:#030712}
+*{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg);padding:14px 14px 40px;max-width:1040px;margin:0 auto;line-height:1.45;transition:background .15s,color .15s}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#0ea5e9,#10b981);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.15rem;box-shadow:0 6px 16px -6px rgba(14,165,233,.5);flex-shrink:0}
+h1{font-size:1.12rem;margin:0;letter-spacing:-.01em}
+h3{margin:0;font-size:.92rem;font-weight:700}
+.subtxt{font-size:.76rem;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.between{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:.73rem;font-weight:600;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+.pill.ok{background:rgba(16,185,129,.14);color:var(--ok);border-color:rgba(16,185,129,.32)}
+.pill.warn{background:rgba(245,158,11,.14);color:var(--warn);border-color:rgba(245,158,11,.35)}
+.pill.err{background:rgba(239,68,68,.15);color:var(--err);border-color:rgba(239,68,68,.38)}
+.pill.info{background:rgba(14,165,233,.13);color:var(--acc);border-color:rgba(14,165,233,.32)}
+.iconbtn{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:10px;padding:6px 10px;font-size:.78rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.iconbtn:hover{border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.hero{padding:18px;border-width:1.5px;position:relative}
+.hero.st-run{border-color:rgba(16,185,129,.45);background:linear-gradient(135deg,rgba(16,185,129,.09),var(--card) 60%)}
+.hero.st-lock{border-color:rgba(239,68,68,.55);background:linear-gradient(135deg,rgba(239,68,68,.12),var(--card) 60%)}
+.hero.st-safe{border-color:rgba(245,158,11,.55);background:linear-gradient(135deg,rgba(245,158,11,.12),var(--card) 60%)}
+.dot{width:11px;height:11px;border-radius:999px;display:inline-block;flex-shrink:0}
+.dot.run{background:var(--ok);box-shadow:0 0 0 5px rgba(16,185,129,.22)}
+.dot.idle{background:var(--mut)}
+.dot.err{background:var(--err);box-shadow:0 0 0 5px rgba(239,68,68,.24)}
+.dot.warn{background:var(--warn);box-shadow:0 0 0 5px rgba(245,158,11,.24)}
+.hero-title{font-size:1.18rem;font-weight:800;letter-spacing:-.01em}
+.pwr-wrap{display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0}
+.pwr-orb{width:64px;height:64px;border-radius:999px;padding:0;border:2px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;position:relative;transition:transform .1s,box-shadow .2s,background .2s,border-color .2s,color .2s,opacity .15s}
+.pwr-orb:active:not(:disabled){transform:scale(.94)}
+.pwr-orb:disabled{cursor:not-allowed}
+.pwr-orb.on{background:linear-gradient(135deg,#10b981,#059669);color:#fff;border-color:rgba(16,185,129,.85);box-shadow:0 0 0 5px rgba(16,185,129,.22),0 8px 20px -4px rgba(16,185,129,.60)}
+.pwr-orb.on:hover{filter:brightness(1.06)}
+.pwr-orb.off{background:rgba(239,68,68,.13);color:var(--err);border-color:var(--err);box-shadow:0 0 0 4px rgba(239,68,68,.12)}
+.pwr-orb.off:hover{background:rgba(239,68,68,.22)}
+.pwr-orb.pending{background:rgba(245,158,11,.15);color:var(--warn);border-color:rgba(245,158,11,.48);cursor:wait}
+.pwr-orb.pending::after{content:'';position:absolute;inset:-4px;border-radius:999px;border:2.5px solid transparent;border-top-color:var(--warn);border-right-color:var(--warn);animation:pwrSpin .9s linear infinite;pointer-events:none}
+.pwr-orb.locked{background:rgba(239,68,68,.15);color:var(--err);border-color:var(--err);opacity:.85}
+@keyframes pwrSpin{to{transform:rotate(360deg)}}
+.pwr-state-tag{font-size:.71rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
+.pwr-state-tag.on{color:var(--ok)}
+.pwr-state-tag.off,.pwr-state-tag.locked{color:var(--err)}
+.pwr-state-tag.pending{color:var(--warn)}
+.btn{padding:8px 13px;border-radius:10px;border:0;font-weight:600;cursor:pointer;background:var(--acc2);color:#fff;font-size:.79rem;display:inline-flex;align-items:center;gap:5px}
+.btn:hover{opacity:.92}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.err{background:var(--err);color:#fff}
+.btn.warn{background:var(--warn);color:#111827}
+.btn.sec{background:var(--sub);color:var(--fg);border:1px solid var(--bd)}
+.btn.sm{padding:5px 10px;font-size:.74rem;border-radius:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;background:var(--sub);padding:5px;border-radius:13px;border:1px solid var(--bd);margin-bottom:14px}
+.tabs button{flex:1 1 auto;background:transparent;color:var(--mut);border:0;padding:8px 12px;border-radius:9px;cursor:pointer;font-size:.8rem;font-weight:600;transition:background .12s,color .12s}
+.tabs button.act{background:var(--card);color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.pills{display:inline-flex;flex-wrap:wrap;gap:3px;background:var(--sub);padding:3px;border-radius:10px;border:1px solid var(--bd)}
+.pills button{background:transparent;color:var(--mut);border:0;padding:5px 10px;border-radius:7px;cursor:pointer;font-size:.75rem;font-weight:600}
+.pills button.act{background:var(--acc2);color:#fff}
+.pane{display:none}.pane.act{display:block}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px;margin-bottom:12px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;box-shadow:var(--sh)}
+.kpi .k{font-size:.73rem;color:var(--mut);font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:4px}
+.kpi .v{font-size:1.45rem;font-weight:800;margin-top:5px;letter-spacing:-.02em}
+.kpi .s{font-size:.74rem;color:var(--mut);margin-top:3px}
+input,select{background:var(--sub);color:var(--fg);border:1px solid var(--bd);border-radius:9px;padding:8px 10px;width:100%;font-size:.82rem}
+input:focus,select:focus{outline:none;border-color:var(--acc2);box-shadow:0 0 0 3px rgba(14,165,233,.16)}
+label.fl{display:flex;align-items:center;gap:4px;font-size:.75rem;font-weight:600;color:var(--mut);margin-bottom:4px}
+.bar{height:8px;background:var(--sub);border-radius:99px;overflow:hidden;border:1px solid var(--bd);margin:5px 0}
+.bar>div{height:100%;width:0;background:var(--ok);border-radius:99px;transition:width .25s}
+.svgbox{width:100%;height:205px;background:var(--chartbg);border:1px solid var(--bd);border-radius:12px;overflow:hidden;position:relative}
+.svgbox svg{width:100%;height:100%;display:block}
+.ctip{position:absolute;top:8px;right:10px;background:var(--card);border:1px solid var(--bd);padding:3px 9px;border-radius:8px;font-size:.72rem;font-weight:600;color:var(--fg);pointer-events:none;box-shadow:var(--sh)}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left;color:var(--mut);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+td{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left}
+details.acc{background:var(--card);border:1px solid var(--bd);border-radius:15px;margin-bottom:12px;box-shadow:var(--sh);overflow:hidden}
+details.acc>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:700;font-size:.88rem;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:'▾';font-size:.95rem;color:var(--mut);transition:transform .15s}
+details.acc[open]>summary::after{transform:rotate(180deg)}
+details.acc>.acc-body{padding:2px 16px 16px;border-top:1px solid var(--bd)}
+.srow{border:1px solid var(--bd);background:var(--sub);border-radius:12px;padding:10px 12px;margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.dayb{padding:4px 7px;border-radius:7px;border:1px solid var(--bd);background:var(--card);color:var(--mut);font-size:.72rem;font-weight:700;cursor:pointer}
+.dayb.on{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+.loglist{background:var(--logbg);color:#e2e8f0;border:1px solid var(--bd);border-radius:12px;padding:10px;max-height:420px;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:.74rem;line-height:1.5}
+.logrow{padding:3px 4px;border-bottom:1px solid rgba(255,255,255,.06);white-space:pre-wrap;word-break:break-word}
+.logE{color:#f87171}.logW{color:#fbbf24}.logI{color:#e2e8f0}.logD{color:#94a3b8}
+.msg{font-size:.8rem;margin-top:8px;color:var(--acc);font-weight:600}
+/* Interactive (?) Tooltip */
+.hq{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:999px;border:1px solid var(--bd);background:var(--sub);color:var(--mut);font-size:10px;font-weight:800;cursor:pointer;padding:0;line-height:1;flex-shrink:0;vertical-align:middle}
+.hq:hover,.hq:focus{border-color:var(--acc2);color:var(--acc2);outline:none}
+#htip{position:fixed;z-index:9999;max-width:280px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;font-size:.76rem;line-height:1.45;box-shadow:0 14px 36px rgba(0,0,0,.28);display:none;pointer-events:none}
+#htip b{display:block;margin-bottom:3px;font-size:.79rem}
+.tstrip{margin-top:14px;padding-top:12px;border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+</style>
+</head>
+<body>
+<div id="htip" role="tooltip"></div>
+
+<header>
+  <div class="brand">
+    <div class="logo">⚡</div>
+    <div>
+      <h1 id="title">Smart Pump Monitor</h1>
+      <div class="subtxt" id="meta">Connecting to smart plug...</div>
+    </div>
+  </div>
+  <div class="row">
+    <span id="clockBadge" class="pill info num" data-h="Local Plug Clock|Your plug syncs automatically over Wi-Fi so daily energy resets at local midnight and event logs match your wall clock.">--:--:--</span>
+    <span id="wifiBadge" class="pill">Wi-Fi --</span>
+    <span id="appBadge" class="pill" style="display:none">App Linked</span>
+    <span id="mqttBadge" class="pill" style="display:none">Home Assistant</span>
+    <span id="usbBadge" class="pill warn" style="display:none">USB Safe Mode</span>
+    <button class="iconbtn" type="button" id="pwToggle" onclick="togglePw()" title="Enter local password if protected">🔒</button>
+    <button class="iconbtn" type="button" id="themeBtn" onclick="toggleTheme()" title="Switch Light / Dark mode">☀ Light</button>
+  </div>
+</header>
+
+<div id="pwBar" class="card" style="display:none;padding:10px 14px">
+  <div class="between">
+    <span class="subtxt">Local Admin Password <button type="button" class="hq" data-h="Local Protection|Only needed if you set a Local Admin Password in Settings to prevent accidental changes on your Wi-Fi network.">?</button></span>
+    <input id="pw" type="password" placeholder="Enter local admin password" style="max-width:260px">
+  </div>
+</div>
+
+<!-- HERO STATUS & QUICK CONTROL CARD -->
+<div id="heroCard" class="card hero">
+  <div class="between" style="gap:14px">
+    <div style="min-width:220px;flex:1">
+      <div class="row" style="gap:9px;margin-bottom:4px">
+        <span id="stDot" class="dot idle"></span>
+        <span id="heroTitle" class="hero-title">Checking your pump...</span>
+        <span id="relayPill" class="pill ok">Relay --</span>
+        <button type="button" class="hq" data-h="Pump Status|Plain-English summary of what your smart plug and pump are doing right now. Green = powered ON, Red = powered OFF or automatic safety shutoff active.">?</button>
+      </div>
+      <div id="heroSub" class="subtxt">Reading live electricity and safety status from your plug.</div>
+    </div>
+    <div class="row" style="gap:12px">
+      <div class="pwr-wrap">
+        <button id="pwrBtn" class="pwr-orb off" type="button" onclick="togglePower()" title="Power status loading..." aria-label="Toggle outlet power">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+        </button>
+        <span id="pwrTag" class="pwr-state-tag off">--</span>
+      </div>
+      <button id="rstBtn" class="btn warn" type="button" style="display:none" onclick="relay('reset_lockout')">Reset Safety Shutoff</button>
+    </div>
+  </div>
+
+  <!-- Quick Countdown Timer -->
+  <div class="tstrip">
+    <div class="row" style="gap:6px">
+      <span class="subtxt" style="font-weight:700">Quick Timer <button type="button" class="hq" data-h="One-Shot Countdown Timer|Runs completely inside the plug. 'Run → Auto-OFF' turns power ON now and shuts it off when time expires. 'Pause → Auto-ON' turns power OFF now and restores it later (handy while working on plumbing).">?</button></span>
+      <button class="btn sec sm" type="button" onclick="setTMin(15)">15m</button>
+      <button class="btn sec sm" type="button" onclick="setTMin(30)">30m</button>
+      <button class="btn sec sm" type="button" onclick="setTMin(60)">1h</button>
+      <button class="btn sec sm" type="button" onclick="setTMin(120)">2h</button>
+      <input id="tMin" type="number" step="1" min="1" max="1440" value="30" style="width:66px;padding:5px 7px" title="Minutes">
+      <button class="btn sm ok" type="button" onclick="runTimer('timer_on')">Run → Auto-OFF</button>
+      <button class="btn sm sec" type="button" onclick="runTimer('timer_off')">Pause → Auto-ON</button>
+    </div>
+    <div class="row" style="gap:6px">
+      <span id="timerBadge" class="pill info num" style="display:none">Timer: --</span>
+      <button id="tCanBtn" class="btn sm err" type="button" style="display:none" onclick="relay('cancel_timer')">Cancel</button>
+    </div>
+  </div>
+  <div id="ctrlMsg" class="msg"></div>
+</div>
+
+<!-- NAVIGATION TABS -->
+<div class="tabs">
+  <button class="act" onclick="tab(0,this)">Home</button>
+  <button onclick="tab(1,this)">Energy &amp; Cost</button>
+  <button onclick="tab(2,this)">Run Log</button>
+  <button onclick="tab(3,this)">Settings</button>
+  <button onclick="tab(4,this)">System &amp; Logs</button>
+</div>
+
+<!-- TAB 0: HOME -->
+<section id="t0" class="pane act">
+  <div class="kgrid">
+    <div class="kpi">
+      <div class="k">Live Power <button type="button" class="hq" data-h="Live Power (Watts)|How much electricity your pump is drawing right now. Near 0 W means it is waiting on standby.">?</button></div>
+      <div class="v num" id="mW" style="color:var(--acc)">-- W</div>
+      <div class="s num" id="mLoad">0% of safe load</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Today&apos;s Energy <button type="button" class="hq" data-h="Today's Electricity & Cost|Total energy used since local midnight. Set your local $/kWh utility rate inside the Energy & Cost tab.">?</button></div>
+      <div class="v num" id="mDay" style="color:var(--ok)">-- kWh</div>
+      <div class="s num" id="mDayCost">Est. $0.00 today</div>
+    </div>
+    <div class="kpi">
+      <div class="k">This Month <button type="button" class="hq" data-h="Monthly Usage|Total energy used so far this calendar month, saved safely in the plug's flash memory.">?</button></div>
+      <div class="v num" id="mMo" style="color:var(--vio)">-- kWh</div>
+      <div class="s num" id="mMoCost">Est. $0.00 this month</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Current Run <button type="button" class="hq" data-h="Active Pump Run|Counts how long your pump has been running in the current cycle, plus how many times it ran today.">?</button></div>
+      <div class="v num" id="mRun">0m 0s</div>
+      <div class="s num" id="mDayCyc">Today: 0 runs</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="between" style="margin-bottom:8px">
+      <div class="row" style="gap:6px">
+        <h3>Live Power &amp; Current</h3>
+        <button type="button" class="hq" data-h="Live Power Graph|Blue solid line = Watts, Amber dashed line = Amps. Green dashed guide shows your Pump Start threshold so you can see exactly when a cycle starts.">?</button>
+      </div>
+      <span class="subtxt num" id="livePts">Collecting...</span>
+    </div>
+    <div class="svgbox"><svg id="svgLiveP"></svg><div class="ctip num" id="tipLiveP">Waiting...</div></div>
+  </div>
+
+  <details class="acc">
+    <summary>
+      <span class="row" style="gap:6px">Technical Details &amp; Plug Health <button type="button" class="hq" data-h="Detailed Electrical & Plug Diagnostics|Wall voltage, electrical amps, power factor, weekly/yearly/lifetime energy, Wi-Fi signal quality, and plug memory health.">?</button></span>
+    </summary>
+    <div class="acc-body">
+      <div class="kgrid" style="margin-top:12px">
+        <div class="kpi"><div class="k">Wall Voltage <button type="button" class="hq" data-h="Line Voltage|Normal North American outlets measure between 110 V and 125 V.">?</button></div><div class="v num" id="mV" style="font-size:1.2rem">-- V</div><div class="s num" id="mPF">Power Factor --</div></div>
+        <div class="kpi"><div class="k">Electrical Current <button type="button" class="hq" data-h="Amps Drawn|Electrical current flowing to your pump. Cuts off automatically if it exceeds your safe amps limit.">?</button></div><div class="v num" id="mA" style="font-size:1.2rem;color:var(--warn)">-- A</div><div class="s num" id="mVA">-- VA apparent</div></div>
+        <div class="kpi"><div class="k">This Week <button type="button" class="hq" data-h="7-Day Energy|Total energy used since the start of the current week.">?</button></div><div class="v num" id="mWk" style="font-size:1.2rem;color:var(--ok)">-- kWh</div><div class="s num" id="mWkCost">$0.00</div></div>
+        <div class="kpi"><div class="k">This Year &amp; Lifetime <button type="button" class="hq" data-h="Long-Term Totals|Year-to-date and lifetime cumulative electricity saved in flash memory.">?</button></div><div class="v num" id="mYr" style="font-size:1.2rem;color:var(--vio)">-- kWh</div><div class="s num" id="mLife">Lifetime: -- kWh</div></div>
+      </div>
+      <div class="g2" style="margin-bottom:8px">
+        <div>
+          <div class="between" style="margin-bottom:4px"><span class="subtxt" style="font-weight:700">Live Wall Voltage (V)</span><span class="subtxt num" id="sysQuick">--</span></div>
+          <div class="svgbox" style="height:135px"><svg id="svgLiveV"></svg><div class="ctip num" id="tipLiveV">-- V</div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;justify-content:center;gap:12px">
+          <div>
+            <div class="between subtxt"><span>Wi-Fi Signal Quality</span><span class="num" id="rssiTxt">--</span></div>
+            <div class="bar"><div id="rssiBar"></div></div>
+          </div>
+          <div>
+            <div class="between subtxt"><span>Current vs Safety Limit</span><span class="num" id="ampTxt">--</span></div>
+            <div class="bar"><div id="ampBar"></div></div>
+          </div>
+          <div class="subtxt num" id="sysline">Free Memory: -- | Total Cycles: --</div>
+        </div>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- TAB 1: ENERGY & COST -->
+<section id="t1" class="pane">
+  <div class="card">
+    <div class="between" style="margin-bottom:10px">
+      <div class="row" style="gap:6px">
+        <div class="pills" id="ePills">
+          <button class="act" onclick="setEView('day',this)">By Day</button>
+          <button onclick="setEView('week',this)">By Week</button>
+          <button onclick="setEView('month',this)">By Month</button>
+          <button onclick="setEView('year',this)">By Year</button>
+          <button onclick="setEView('since',this)">Since Date</button>
+        </div>
+        <button type="button" class="hq" data-h="Flexible Energy History|View up to 400 days of energy stored directly inside your plug — grouped by Day, Week, Month, Year, or from any start date you pick.">?</button>
+      </div>
+      <div class="row" style="gap:6px">
+        <button class="btn sec sm" type="button" onclick="quickRange(7)">7d</button>
+        <button class="btn sec sm" type="button" onclick="quickRange(30)">30d</button>
+        <button class="btn sec sm" type="button" onclick="quickRange(365)">1y</button>
+        <button class="btn sec sm" type="button" onclick="quickRange(0)">All</button>
+        <button class="btn sm" type="button" onclick="loadEnergy()">Refresh</button>
+      </div>
+    </div>
+    <div class="fgrid" style="margin-bottom:12px">
+      <div><label class="fl">From Date <button type="button" class="hq" data-h="Start Date|Show energy starting on or after this calendar date.">?</button></label><input id="eFrom" type="date" onchange="renderEnergy()"></div>
+      <div><label class="fl">To Date <button type="button" class="hq" data-h="End Date|Optional end date to limit your report.">?</button></label><input id="eTo" type="date" onchange="renderEnergy()"></div>
+      <div><label class="fl">Electricity Rate ($/kWh) <button type="button" class="hq" data-h="Your Utility Rate|Enter what your power company charges per kWh (typically $0.10 – $0.25) to calculate exact dollar costs.">?</button></label><input id="rateIn" type="number" step="0.01" min="0" onchange="saveRate()"></div>
+    </div>
+    <div class="kgrid" style="margin-bottom:0">
+      <div class="kpi"><div class="k">Total Energy</div><div class="v num" id="eTotKwh" style="color:var(--ok);font-size:1.25rem">0.000 kWh</div></div>
+      <div class="kpi"><div class="k">Estimated Cost</div><div class="v num" id="eTotCost" style="color:var(--acc);font-size:1.25rem">$0.00</div></div>
+      <div class="kpi"><div class="k">Daily Average</div><div class="v num" id="eAvgDay" style="font-size:1.25rem">0.000 kWh</div><div class="s num" id="eProjMo">Est/mo: $0.00</div></div>
+      <div class="kpi"><div class="k">Total Run Time</div><div class="v num" id="eTotRun" style="font-size:1.25rem">0m 0s</div></div>
+      <div class="kpi"><div class="k">Pump Runs</div><div class="v num" id="eTotCyc" style="color:var(--vio);font-size:1.25rem">0</div></div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card" style="margin:0">
+      <div class="row" style="gap:6px;margin-bottom:8px"><h3 id="eChartTitle1">Energy Use (kWh)</h3><button type="button" class="hq" data-h="Energy Usage Bars|Hover or tap any bar to see the exact kWh and dollar cost for that period.">?</button></div>
+      <div class="svgbox"><svg id="svgEKwh"></svg><div class="ctip num" id="tipEKwh">Tap or hover bars</div></div>
+    </div>
+    <div class="card" style="margin:0">
+      <div class="row" style="gap:6px;margin-bottom:8px"><h3>Pump Runs &amp; Duration</h3><button type="button" class="hq" data-h="Activity Frequency|Shows how many times your pump ran in each period. A sudden spike can warn you about heavy groundwater or a leaking valve.">?</button></div>
+      <div class="svgbox"><svg id="svgECyc"></svg><div class="ctip num" id="tipECyc">Tap or hover bars</div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="between" style="margin-bottom:8px"><h3>Period Breakdown (Newest First)</h3></div>
+    <div style="overflow:auto">
+      <table>
+        <thead><tr><th>Period</th><th>Energy (kWh)</th><th>Est. Cost</th><th>Run Time</th><th>Runs</th></tr></thead>
+        <tbody id="eTbl"><tr><td colspan="5" class="subtxt">Loading history...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- TAB 2: RUN LOG -->
+<section id="t2" class="pane">
+  <div class="card">
+    <div class="between" style="margin-bottom:10px">
+      <div class="row" style="gap:6px">
+        <h3>Recent Pump Runs (Newest First)</h3>
+        <button type="button" class="hq" data-h="Individual Pump Cycles|Every time your pump turns on and finishes, the plug records start time, duration, electricity used, peak watts/amps, and why it stopped.">?</button>
+      </div>
+      <button class="btn sm" type="button" onclick="loadSessions()">Refresh</button>
+    </div>
+    <div class="svgbox" style="height:170px;margin-bottom:12px"><svg id="svgSess"></svg><div class="ctip num" id="tipSess">Recent runs</div></div>
+    <div style="overflow:auto">
+      <table>
+        <thead><tr><th>Started (Local Time)</th><th>Duration</th><th>Energy (Wh)</th><th>Avg W</th><th>Peak W</th><th>Peak A</th><th>How It Ended</th></tr></thead>
+        <tbody id="stbl"><tr><td colspan="7" class="subtxt">No pump runs recorded yet</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- TAB 3: SETTINGS -->
+<section id="t3" class="pane">
+  <!-- 0. Easy Web App / Cloud Pairing -->
+  <details id="pairAcc" class="acc" open>
+    <summary><span class="row" style="gap:6px">🔗 Connect to Web App / Cloud <span id="pairPill" class="pill">Standalone</span> <button type="button" class="hq" data-h="Easy 6-Digit Pairing|Connect this plug to your local Web App or Cloud account without copying API keys. In your Web App, click '+ Add Plug' → '6-Digit Code' and enter the code below (or use 1-Click Wi-Fi Discovery right from the Web App).">?</button></span></summary>
+    <div class="acc-body">
+      <div id="pairConnectedBox" style="display:none;margin-top:12px" class="between">
+        <div>
+          <div style="font-weight:700;font-size:.84rem;color:var(--ok)">✓ Connected to Web App</div>
+          <div class="subtxt num" id="pairUrlTxt">--</div>
+        </div>
+        <button class="btn err sm" type="button" onclick="unpairPlug()">Disconnect</button>
+      </div>
+      <div class="fgrid" style="margin-top:12px">
+        <div><label class="fl">6-Digit Pairing Code <button type="button" class="hq" data-h="Single-Use Pairing Code|Click '+ Add Plug' → '6-Digit Code' in your Web App to get a 6-digit code like 482-917.">?</button></label><input id="pairCodeIn" placeholder="e.g., 482-917" maxlength="10" style="font-family:ui-monospace,monospace;font-weight:700;letter-spacing:.12em"></div>
+        <div style="grid-column:span 2"><label class="fl">Web App / Cloud Server URL <button type="button" class="hq" data-h="Server Address|Shown right underneath the 6-digit code in your Web App (for example http://192.168.1.50:3000 or https://api.yourbrand.com).">?</button></label><input id="pairUrlIn" placeholder="http://192.168.1.50:3000 or https://api.yourbrand.com"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ok sm" type="button" onclick="claimPairCode()">Connect with 6-Digit Code</button>
+        <span id="pairMsg" class="msg" style="margin:0"></span>
+      </div>
+    </div>
+  </details>
+
+  <form id="cfgForm" onsubmit="saveCfg(event)">
+    <!-- 1. Safety -->
+    <details class="acc" open>
+      <summary><span class="row" style="gap:6px">🛡 Pump Safety &amp; Automatic Shutoff <button type="button" class="hq" data-h="Built-In Motor Protection|Runs right inside the smart plug — protects your pump even if Wi-Fi goes down.">?</button></span></summary>
+      <div class="acc-body">
+        <div class="fgrid" style="margin-top:12px">
+          <div><label class="fl">Start Power (Watts) <button type="button" class="hq" data-h="Pump Start Threshold|Power level that tells the plug your pump has started running (default 50 W).">?</button></label><input name="start_threshold_w" type="number" step="0.5"></div>
+          <div><label class="fl">Stop Power (Watts) <button type="button" class="hq" data-h="Pump Stop Threshold|When power falls below this number, the pump run is finished (default 15 W).">?</button></label><input name="stop_threshold_w" type="number" step="0.5"></div>
+          <div><label class="fl">Max Run Minutes (0 = off) <button type="button" class="hq" data-h="Auto-Shutoff Protection|Automatically cuts power if the pump runs continuously longer than this (e.g., stuck float switch).">?</button></label><input name="max_run_minutes" type="number" step="0.5"></div>
+          <div><label class="fl">Overload Limit (Amps) <button type="button" class="hq" data-h="Overcurrent Cutoff|Cuts power if electrical amps exceed this safe limit (SONOFF S31 max is 15 A; 13.5 A is recommended).">?</button></label><input name="max_amps" type="number" step="0.1"></div>
+          <div><label class="fl">After a Safety Shutoff <button type="button" class="hq" data-h="Recovery Behavior|'Stay OFF until I reset' is safest. 'Auto-Cooldown' waits and turns power back on automatically.">?</button></label><select name="lockout_mode"><option value="MANUAL_RESET">Stay OFF until I reset (Safest)</option><option value="AUTO_COOLDOWN">Auto-retry after cooldown</option></select></div>
+          <div><label class="fl">Cooldown Wait (Minutes) <button type="button" class="hq" data-h="Motor Cool-Down Time|Only used when Auto-retry is selected above.">?</button></label><input name="cooldown_minutes" type="number" step="1"></div>
+          <div><label class="fl">Dry-Run Min Watts (0 = off) <button type="button" class="hq" data-h="Dry-Run Detection|Alerts if the pump runs with unusually low watts (pumping air instead of water). Leave 0 if not needed.">?</button></label><input name="dry_run_min_watts" type="number" step="1"></div>
+          <div><label class="fl">After Power Outage <button type="button" class="hq" data-h="Power-Restore Policy|What the outlet does when electricity comes back after a blackout. 'Turn ON automatically' is best for sump pumps.">?</button></label><select name="relay_boot_policy"><option value="ALWAYS_ON">Turn ON automatically (Best for pumps)</option><option value="RESTORE_LAST">Restore previous ON/OFF state</option><option value="ALWAYS_OFF">Stay OFF until turned on</option></select></div>
+          <div><label class="fl">Physical Side Button <button type="button" class="hq" data-h="Accidental Bump Protection|Requiring a 3-second hold prevents kids or pets from accidentally switching off your pump.">?</button></label><select name="button_single_tap_enabled"><option value="false">3-second hold required (Safer)</option><option value="true">Single tap toggles power</option></select></div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 2. Schedules -->
+    <details class="acc" open>
+      <summary><span class="row" style="gap:6px">⏰ Daily Automatic Schedules (Offline) <button type="button" class="hq" data-h="Built-In Daily Timers|Turn power ON or OFF automatically on chosen days using the plug's own local clock — works even without internet.">?</button></span></summary>
+      <div class="acc-body">
+        <input type="hidden" name="schedules">
+        <div id="schedRows"></div>
+      </div>
+    </details>
+
+    <!-- 3. Direct Push Alerts -->
+    <details class="acc">
+      <summary><span class="row" style="gap:6px">📱 Direct Phone Push Alerts (No Server Needed) <button type="button" class="hq" data-h="Standalone Phone Alerts|Install the free 'ntfy' phone app, pick a private topic name, and enter http://ntfy.sh/your-topic. Alerts work straight from the plug even if your PC/server is off.">?</button></span></summary>
+      <div class="acc-body">
+        <div class="fgrid" style="margin-top:12px">
+          <div><label class="fl">Direct Phone Alerts</label><select name="direct_alert_enabled"><option value="false">Off</option><option value="true">On — Send directly from plug</option></select></div>
+          <div style="grid-column:span 2"><label class="fl">ntfy / Webhook URL <button type="button" class="hq" data-h="ntfy URL Tip|Plain http://ntfy.sh/my-secret-topic is fastest and uses the least memory on SONOFF S31.">?</button></label><input name="direct_alert_url" placeholder="http://ntfy.sh/my-pump-alerts-123"></div>
+        </div>
+        <button class="btn sec sm" type="button" style="margin-top:10px" onclick="relay('test_alert')">Send Test Alert to Phone</button>
+      </div>
+    </details>
+
+    <!-- 4. Local Timezone -->
+    <details class="acc">
+      <summary><span class="row" style="gap:6px">🕒 Local Clock &amp; Timezone <button type="button" class="hq" data-h="Local Wall-Clock Time|Ensures daily totals reset at your local midnight, schedules run on time, and DST switches automatically.">?</button></span></summary>
+      <div class="acc-body">
+        <div class="fgrid" style="margin-top:12px">
+          <div>
+            <label class="fl">Choose Your Region</label>
+            <select id="tzPreset" onchange="if(this.value)document.querySelector('[name=timezone_posix]').value=this.value">
+              <option value="">-- Select Region --</option>
+              <option value="PST8PDT,M3.2.0,M11.1.0">Pacific (Vancouver / Seattle / LA)</option>
+              <option value="MST7MDT,M3.2.0,M11.1.0">Mountain (Edmonton / Calgary / Denver)</option>
+              <option value="MST7">Mountain No-DST (Phoenix / Dawson Creek)</option>
+              <option value="CST6CDT,M3.2.0,M11.1.0">Central (Winnipeg / Chicago / Dallas)</option>
+              <option value="CST6">Central No-DST (Saskatchewan)</option>
+              <option value="EST5EDT,M3.2.0,M11.1.0">Eastern (Toronto / New York)</option>
+              <option value="AST4ADT,M3.2.0,M11.1.0">Atlantic (Halifax)</option>
+              <option value="GMT0BST,M3.5.0/1,M10.5.0">UK (London)</option>
+              <option value="CET-1CEST,M3.5.0,M10.5.0/3">Central Europe (Berlin / Paris)</option>
+              <option value="UTC0">UTC</option>
+            </select>
+          </div>
+          <div>
+            <label class="fl">Timezone Rule <button type="button" class="hq" data-h="POSIX TZ Rule|Standard automatic daylight-saving rule used by the plug.">?</button> <a href="#" style="margin-left:auto;color:var(--acc);text-decoration:none" onclick="detectTz();return false">Match My Device</a></label>
+            <input name="timezone_posix">
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 5. Home Assistant MQTT -->
+    <details class="acc">
+      <summary><span class="row" style="gap:6px">🏠 Home Assistant / MQTT Integration <button type="button" class="hq" data-h="Smart Home Integration|Optional: exposes your plug's switch, watts, volts, amps, and daily kWh directly inside Home Assistant. Uses 0 bytes extra memory when Off.">?</button></span></summary>
+      <div class="acc-body">
+        <div class="fgrid" style="margin-top:12px">
+          <div><label class="fl">MQTT Connection</label><select name="mqtt_enabled"><option value="false">Off</option><option value="true">On</option></select></div>
+          <div><label class="fl">Broker IP / Host</label><input name="mqtt_host" placeholder="192.168.1.50"></div>
+          <div><label class="fl">Port</label><input name="mqtt_port" type="number" value="1883"></div>
+          <div><label class="fl">Username</label><input name="mqtt_user"></div>
+          <div><label class="fl">Password (blank = keep)</label><input name="mqtt_password" type="password"></div>
+          <div><label class="fl">Topic Prefix</label><input name="mqtt_prefix" value="smartpump"></div>
+          <div><label class="fl">HA Auto-Discovery</label><select name="mqtt_ha_discovery"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 6. Advanced / Expert (Collapsed by default) -->
+    <details class="acc">
+      <summary><span class="row" style="gap:6px">🔧 Advanced: Wi-Fi, Web App, Calibration &amp; Backup <button type="button" class="hq" data-h="Expert & Setup Options|Change Wi-Fi network, link to the companion Web App server, fine-tune meter calibration, set a local admin password, or export/import a settings backup.">?</button></span></summary>
+      <div class="acc-body">
+        <div class="fgrid" style="margin-top:12px">
+          <div><label class="fl">Friendly Name</label><input name="device_name"></div>
+          <div><label class="fl">Device ID</label><input name="device_id"></div>
+          <div><label class="fl">Wi-Fi Network (2.4 GHz)</label><input name="wifi_ssid"></div>
+          <div><label class="fl">Wi-Fi Password (blank = keep)</label><input name="wifi_password" type="password"></div>
+          <div><label class="fl">Web App Server URL</label><input name="backend_url" placeholder="http://192.168.1.50:3000"></div>
+          <div><label class="fl">Server API Key (blank = keep)</label><input name="api_key" type="password"></div>
+          <div><label class="fl">TLS Security Mode</label><select name="tls_mode"><option>PLAIN_HTTP</option><option>HTTPS_CA_CERT</option><option>HTTPS_FINGERPRINT</option><option>HTTPS_INSECURE</option></select></div>
+          <div><label class="fl">TLS Fingerprint / Pin</label><input name="tls_pin"></div>
+          <div><label class="fl">Voltage Calibration <button type="button" class="hq" data-h="Meter Calibration|Leave at 1.000 unless matching against a reference multimeter.">?</button></label><input name="voltage_cal" type="number" step="0.001"></div>
+          <div><label class="fl">Current Calibration</label><input name="current_cal" type="number" step="0.001"></div>
+          <div><label class="fl">Power Calibration</label><input name="power_cal" type="number" step="0.001"></div>
+          <div><label class="fl">Local Admin Password</label><input name="local_admin_password" type="password" placeholder="Optional"></div>
+          <div><label class="fl">LAN ArduinoOTA</label><select name="arduino_ota_enabled"><option value="false">Off</option><option value="true">On</option></select></div>
+          <div><label class="fl">UDP Log Host (optional)</label><input name="udp_log_host"></div>
+          <div><label class="fl">UDP Log Port</label><input name="udp_log_port" type="number"></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn sec sm" type="button" onclick="exportCfg()">Export Settings Backup (.json)</button>
+          <button class="btn sec sm" type="button" onclick="$('cfgImp').click()">Import Backup (.json)</button>
+          <input id="cfgImp" type="file" accept=".json" style="display:none" onchange="importCfg(event)">
+        </div>
+      </div>
+    </details>
+
+    <div class="card between" style="padding:12px 16px">
+      <div class="row">
+        <button class="btn ok" type="submit">Save All Settings</button>
+        <button class="btn sec" type="button" onclick="loadCfg()">Reload Saved</button>
+      </div>
+      <div id="cfgMsg" class="msg" style="margin:0"></div>
+    </div>
+  </form>
+</section>
+
+<!-- TAB 4: SYSTEM & LOGS -->
+<section id="t4" class="pane">
+  <div class="card">
+    <div class="between" style="margin-bottom:10px">
+      <div class="row" style="gap:6px">
+        <h3>Wireless Firmware Update (OTA)</h3>
+        <button type="button" class="hq" data-h="Safe Wireless Software Update|Upload a new .bin software file for your SONOFF S31. The plug checks flash integrity and saves your energy totals before rebooting.">?</button>
+      </div>
+      <button class="btn err sm" type="button" onclick="rebootDev()">Clean Restart Plug</button>
+    </div>
+    <div class="fgrid" style="margin-bottom:10px">
+      <div><label class="fl">Firmware File (.bin)</label><input id="otaFile" type="file" accept=".bin"></div>
+      <div><label class="fl">Expected MD5 Checksum (optional) <button type="button" class="hq" data-h="Extra File Verification|Optional 32-character MD5 hash to verify the upload byte-for-byte before installing.">?</button></label><input id="otaMd5" placeholder="optional"></div>
+    </div>
+    <button class="btn warn" type="button" onclick="uploadOta()">Install Update</button>
+    <div class="bar" style="height:10px;margin-top:10px"><div id="otaBar"></div></div>
+    <div id="otaMsg" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <div class="between" style="margin-bottom:10px">
+      <div class="row" style="gap:6px">
+        <h3>Event Log (Newest First · Local Time)</h3>
+        <button type="button" class="hq" data-h="Live Diagnostic Events|Shows Wi-Fi status, pump starts/stops, safety shutoffs, and schedule triggers with your local wall-clock time.">?</button>
+      </div>
+      <div class="row" style="gap:6px">
+        <input id="logFilt" placeholder="Search logs..." style="width:155px;padding:5px 8px" oninput="renderLogs()">
+        <label class="row subtxt" style="gap:4px;margin:0;cursor:pointer"><input id="logAuto" type="checkbox" style="width:auto" checked>Auto 3s</label>
+        <button class="btn sm" type="button" onclick="loadLogs()">Refresh</button>
+      </div>
+    </div>
+    <div id="logsBox" class="loglist">Loading logs...</div>
+  </div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const liveBuf=[],MAX_LIVE=60;
+let curTab=0,eData=null,eView='day',rawLogs='',lastStatus=null;
+let rate=parseFloat(localStorage.getItem('spm_rate')||'0.14')||0.14;
+$('rateIn').value=rate;
+
+// Theme (Light / Dark)
+function applyTheme(dark){
+  document.documentElement.classList.toggle('dark',dark);
+  localStorage.setItem('spm_theme',dark?'dark':'light');
+  $('themeBtn').textContent=dark?'☀ Light':'🌙 Dark';
+}
+applyTheme((localStorage.getItem('spm_theme')||'dark')==='dark');
+function toggleTheme(){applyTheme(!document.documentElement.classList.contains('dark'));if(lastStatus)pollStatus();}
+function togglePw(){const b=$('pwBar');b.style.display=b.style.display==='none'?'block':'none';}
+
+// Interactive Viewport-Clamped (?) Tooltip Engine
+const htip=$('htip');let activeHq=null;
+function showTip(el){
+  const raw=el.getAttribute('data-h');if(!raw)return;
+  const parts=raw.split('|');
+  htip.textContent='';
+  if(parts.length>1){const b=document.createElement('b');b.textContent=parts[0];htip.appendChild(b);htip.appendChild(document.createTextNode(parts.slice(1).join('|')));}
+  else{htip.textContent=raw;}
+  htip.style.display='block';
+  const r=el.getBoundingClientRect(),tw=htip.offsetWidth,th=htip.offsetHeight;
+  let left=r.left+r.width/2-tw/2;
+  left=Math.max(10,Math.min(window.innerWidth-tw-10,left));
+  let top=r.top-th-8;
+  if(top<10)top=r.bottom+8;
+  htip.style.left=left+'px';htip.style.top=top+'px';activeHq=el;
+}
+function hideTip(){htip.style.display='none';activeHq=null;}
+document.addEventListener('mouseover',e=>{const q=e.target.closest('[data-h]');if(q)showTip(q);});
+document.addEventListener('mouseout',e=>{const q=e.target.closest('[data-h]');if(q&&q===activeHq)hideTip();});
+document.addEventListener('click',e=>{
+  const q=e.target.closest('.hq');
+  if(q){e.preventDefault();e.stopPropagation();if(activeHq===q)hideTip();else showTip(q);}
+  else if(activeHq)hideTip();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip();});
+
+// Friendly Plain-English Helpers
+function stateMeta(s){
+  if(s==='RUNNING'||s==='STOPPING_DEBOUNCE')return{t:'Pump Running Now',d:'Actively pumping and monitoring motor load.',dot:'run',hc:'st-run',lock:false};
+  if(s==='STARTING_DEBOUNCE')return{t:'Pump Starting Up',d:'Power detected — confirming startup.',dot:'run',hc:'st-run',lock:false};
+  if(s==='LOCKOUT_AUTO_SHUTOFF')return{t:'Safety Shutoff — Ran Too Long',d:'Power was cut automatically after reaching your max run time.',dot:'err',hc:'st-lock',lock:true};
+  if(s==='LOCKOUT_OVERCURRENT')return{t:'Safety Shutoff — Overload',d:'Power was cut because electrical amps exceeded your safe limit.',dot:'err',hc:'st-lock',lock:true};
+  if(s==='SAFE_MODE')return{t:'Safe Recovery Mode',d:'Plug paused pump control after repeated unexpected restarts.',dot:'warn',hc:'st-safe',lock:true};
+  return{t:'Standing By — All Clear',d:'Everything looks normal. Outlet is ready and watching your pump.',dot:'idle',hc:'',lock:false};
+}
+function stopMeta(r){
+  if(r==='NORMAL')return{l:'Normal Cycle',c:'#10b981'};
+  if(r==='AUTO_SHUTOFF_MAX_TIME')return{l:'Safety Cutoff (Time)',c:'#ef4444'};
+  if(r==='OVERCURRENT')return{l:'Overload Cutoff',c:'#f97316'};
+  if(r==='MANUAL_OFF')return{l:'Turned Off Manually',c:'#64748b'};
+  if(r==='POWER_LOSS')return{l:'Power Outage',c:'#f59e0b'};
+  return{l:r||'Normal',c:'#0ea5e9'};
+}
+function wifiMeta(rssi){
+  if(!rssi||rssi>=0)return{l:'Wi-Fi --',pct:0,cls:''};
+  const pct=Math.max(0,Math.min(100,Math.round((rssi+95)*1.8)));
+  if(rssi>=-60)return{l:'Excellent Wi-Fi',pct,cls:'ok'};
+  if(rssi>=-72)return{l:'Good Wi-Fi',pct,cls:'ok'};
+  if(rssi>=-80)return{l:'Fair Wi-Fi',pct,cls:'warn'};
+  return{l:'Weak Wi-Fi',pct,cls:'err'};
+}
+
+function saveRate(){rate=Math.max(0,parseFloat($('rateIn').value)||0);localStorage.setItem('spm_rate',String(rate));if(lastStatus)updateCosts(lastStatus);renderEnergy();}
+function hdrs(json){const h={};if(json)h['Content-Type']='application/json';const p=$('pw').value;if(p)h['X-Local-Password']=p;return h;}
+function fmtDur(s){s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60;return h>0?`${h}h ${m}m`:`${m}m ${sc}s`;}
+function fmtLocal(ep){if(!ep)return 'Syncing clock...';return new Date(ep*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+function dKeyToStr(d){const s=String(d);return s.length===8?`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`:s;}
+function strToDKey(s){return s?Number(s.replace(/-/g,'')):0;}
+function weekKeyOf(d){const s=String(d);const dt=new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8),12);const diff=(dt.getDay()+6)%7;dt.setDate(dt.getDate()-diff);return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;}
+function tab(i,el){curTab=i;document.querySelectorAll('.pane').forEach((p,idx)=>p.classList.toggle('act',idx===i));document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('act'));el.classList.add('act');if(i===1)loadEnergy();if(i===2)loadSessions();if(i===3)loadCfg();if(i===4)loadLogs();}
+function setTMin(m){$('tMin').value=m;}
+let relayBusy=false,relayTarget=null;
+function setOrbUi(cls,tag,title,disabled){
+  const pb=$('pwrBtn'),pt=$('pwrTag');
+  pb.className='pwr-orb '+cls;
+  pb.disabled=Boolean(disabled);
+  pb.title=title;
+  pb.setAttribute('aria-label',title);
+  pt.className='pwr-state-tag '+cls;
+  pt.textContent=tag;
+}
+function togglePower(){if(!lastStatus||relayBusy)return;relay(lastStatus.relay_on?'off':'on');}
+
+function updateCosts(d){
+  $('mDayCost').textContent='Est. $'+((d.daily_kwh||0)*rate).toFixed(2)+' today';
+  $('mWkCost').textContent='$'+((d.weekly_kwh||0)*rate).toFixed(2);
+  $('mMoCost').textContent='Est. $'+((d.monthly_kwh||0)*rate).toFixed(2)+' this month';
+}
+
+function cs(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function drawLineChart(svgId,tipId,pts,series,opts){
+  const svg=$(svgId);const W=520,H=opts.h||195,P={l:38,r:10,t:14,b:24};
+  const gc=cs('--grid')||'#1e293b',mc=cs('--mut')||'#64748b';
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" fill="${mc}" font-size="12" text-anchor="middle">Collecting live readings...</text>`;return;}
+  const vals=pts.map(p=>p[series[0].k]);
+  let mn=opts.min!=null?opts.min:Math.min(...vals),mx=opts.max!=null?opts.max:Math.max(...vals);
+  if(opts.pad){const sp=Math.max(opts.minSpan||2,mx-mn);mn=Math.max(opts.floor!=null?opts.floor:-1e9,mn-sp*0.15);mx=mx+sp*0.2;}
+  if(mx<=mn)mx=mn+1;
+  const x=i=>P.l+(pts.length===1?(W-P.l-P.r)/2:(i/(pts.length-1))*(W-P.l-P.r));
+  const y=v=>P.t+(1-(v-mn)/(mx-mn))*(H-P.t-P.b);
+  let out='';
+  for(let g=0;g<=3;g++){
+    const gy=P.t+g*(H-P.t-P.b)/3,gv=mx-g*(mx-mn)/3;
+    out+=`<line x1="${P.l}" y1="${gy.toFixed(1)}" x2="${W-P.r}" y2="${gy.toFixed(1)}" stroke="${gc}"/>`;
+    out+=`<text x="${P.l-5}" y="${(gy+3).toFixed(1)}" fill="${mc}" font-size="9" text-anchor="end">${gv.toFixed(opts.dec||0)}</text>`;
+  }
+  (opts.guides||[]).forEach(g=>{
+    if(g.v>=mn&&g.v<=mx){const gy=y(g.v);out+=`<line x1="${P.l}" y1="${gy.toFixed(1)}" x2="${W-P.r}" y2="${gy.toFixed(1)}" stroke="${g.c}" stroke-dasharray="4 3" opacity=".7"/>`;}
+  });
+  const s0=series[0];
+  const dLine=pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p[s0.k]).toFixed(1)}`).join(' ');
+  const dArea=`${dLine} L${x(pts.length-1).toFixed(1)},${H-P.b} L${x(0).toFixed(1)},${H-P.b} Z`;
+  out+=`<path d="${dArea}" fill="${s0.c}" opacity=".16"/><path d="${dLine}" fill="none" stroke="${s0.c}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  if(series[1]){
+    const s1=series[1],m1=Math.max(0.5,...pts.map(p=>p[s1.k]));
+    const d2=pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${(P.t+(1-p[s1.k]/m1)*(H-P.t-P.b)).toFixed(1)}`).join(' ');
+    out+=`<path d="${d2}" fill="none" stroke="${s1.c}" stroke-width="1.6" stroke-dasharray="3 2"/>`;
+  }
+  const last=pts[pts.length-1];
+  out+=`<text x="${P.l}" y="${H-6}" fill="${mc}" font-size="9">${pts[0].t}</text><text x="${W-P.r}" y="${H-6}" fill="${mc}" font-size="9" text-anchor="end">${last.t}</text>`;
+  svg.innerHTML=out;$(tipId).textContent=opts.fmt(last);
+}
+
+function drawBarChart(svgId,tipId,items,valKey,colorFn,fmtTip,unit){
+  const svg=$(svgId);const W=520,H=195,P={l:42,r:10,t:16,b:28};
+  const gc=cs('--grid')||'#1e293b',mc=cs('--mut')||'#64748b';
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!items.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" fill="${mc}" font-size="12" text-anchor="middle">No data in this date range</text>`;$(tipId).textContent='No data';return;}
+  const mx=Math.max(0.001,...items.map(it=>it[valKey]||0));
+  const plotW=W-P.l-P.r,plotH=H-P.t-P.b;
+  const bw=Math.max(5,Math.min(34,(plotW/items.length)*0.7)),step=plotW/items.length;
+  let out='';
+  for(let g=0;g<=3;g++){
+    const gy=P.t+g*plotH/3,gv=mx-g*mx/3;
+    out+=`<line x1="${P.l}" y1="${gy.toFixed(1)}" x2="${W-P.r}" y2="${gy.toFixed(1)}" stroke="${gc}"/>`;
+    out+=`<text x="${P.l-5}" y="${(gy+3).toFixed(1)}" fill="${mc}" font-size="9" text-anchor="end">${gv>=10?gv.toFixed(0):gv.toFixed(2)}</text>`;
+  }
+  const lblEvery=Math.max(1,Math.ceil(items.length/8));
+  items.forEach((it,i)=>{
+    const v=it[valKey]||0,bh=Math.max(3,(v/mx)*plotH);
+    const bx=P.l+i*step+(step-bw)/2,by=P.t+plotH-bh;
+    const col=colorFn(it),txt=fmtTip(it).replace(/"/g,'&quot;');
+    out+=`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${col}" data-tip="${txt}" style="cursor:pointer"><title>${txt}</title></rect>`;
+    if(i%lblEvery===0||i===items.length-1){
+      out+=`<text x="${(bx+bw/2).toFixed(1)}" y="${H-8}" fill="${mc}" font-size="9" text-anchor="middle">${String(it.lbl).slice(-7)}</text>`;
+    }
+  });
+  svg.innerHTML=out;
+  svg.onmousemove=svg.onclick=e=>{const t=e.target.getAttribute('data-tip');if(t)$(tipId).textContent=t;};
+  const tot=items.reduce((a,b)=>a+(b[valKey]||0),0);
+  $(tipId).textContent=`${items.length} periods · Total: ${tot>=10?tot.toFixed(1):tot.toFixed(3)} ${unit}`;
+}
+
+async function pollStatus(){
+  try{
+    const r=await fetch('/api/status');const d=await r.json();lastStatus=d;
+    $('title').textContent=d.device_name||'Smart Pump Monitor';
+    $('meta').textContent=`${d.device_id||''} · v${d.firmware_version} · ${d.ip||'-'} · Up ${fmtDur(d.uptime_sec)}`;
+    const cb=$('clockBadge');
+    if(d.time_synced&&d.local_time){cb.textContent=d.local_time.slice(11,19);cb.className='pill info num';}
+    else{cb.textContent='Syncing time...';cb.className='pill warn';}
+    const wf=wifiMeta(d.rssi_dbm);
+    const wb=$('wifiBadge');wb.textContent=wf.l;wb.className='pill '+wf.cls;
+    wb.setAttribute('data-h',`Wi-Fi Strength (${d.rssi_dbm} dBm · ${wf.pct}%)|Above -72 dBm is Good. Above -60 dBm is Excellent.`);
+    const mb=$('mqttBadge');
+    if(d.mqtt_enabled){mb.style.display='inline-flex';mb.textContent=d.mqtt_connected?'Home Assistant: Connected':'Home Assistant: Connecting...';mb.className='pill '+(d.mqtt_connected?'ok':'warn');}
+    else mb.style.display='none';
+    const ab=$('appBadge'),pp=$('pairPill'),pcb=$('pairConnectedBox');
+    if(d.paired){
+      ab.style.display='inline-flex';ab.textContent='App Connected';ab.className='pill ok';
+      ab.setAttribute('data-h',`Connected to Web App|Syncing live telemetry and alerts with ${d.backend_url||'your server'}.`);
+      pp.textContent='Connected';pp.className='pill ok';
+      pcb.style.display='flex';$('pairUrlTxt').textContent=d.backend_url||'';
+    }else{
+      ab.style.display='none';pp.textContent='Standalone';pp.className='pill';pcb.style.display='none';
+    }
+    if(d.pair_status==='claiming')$('pairMsg').textContent='Connecting to server...';
+    else if(d.pair_status==='paired'&&$('pairCodeIn').value){$('pairMsg').textContent='✓ Paired! Syncing live now.';$('pairCodeIn').value='';}
+    else if(d.pair_status==='error'&&d.pair_error){$('pairMsg').textContent='Error: '+d.pair_error;}
+    $('usbBadge').style.display=d.usb_flash_safe_mode?'inline-flex':'none';
+
+    const sm=stateMeta(d.pump_state);
+    const rp=$('relayPill');
+    $('heroCard').className='card hero '+(sm.lock?sm.hc:(d.relay_on?sm.hc:'st-lock'));
+    $('stDot').className='dot '+(sm.lock?sm.dot:(d.relay_on?sm.dot:'err'));
+    if(relayBusy){
+      const lbl=relayTarget==='off'?'Turning OFF…':(relayTarget==='on'?'Turning ON…':'Resetting…');
+      setOrbUi('pending',lbl,lbl,true);
+      rp.className='pill warn';rp.textContent=lbl;
+      $('heroTitle').textContent=lbl;
+      $('heroSub').textContent='Applying relay command on plug hardware…';
+    }else if(sm.lock){
+      setOrbUi('locked','LOCKED','Safety shutoff active — tap Reset Safety Shutoff to restore power',true);
+      rp.className='pill err';rp.textContent='Locked OFF';
+      $('heroTitle').textContent=sm.t;
+      $('heroSub').textContent=sm.d;
+    }else if(d.relay_on){
+      setOrbUi('on','ON','Power is ON — Tap to turn OFF',false);
+      rp.className='pill ok';rp.textContent='Power ON';
+      $('heroTitle').textContent=sm.t;
+      $('heroSub').textContent=sm.d;
+    }else{
+      setOrbUi('off','OFF','Power is OFF — Tap to turn ON',false);
+      rp.className='pill err';rp.textContent='Power OFF';
+      $('heroTitle').textContent='Outlet Power OFF';
+      $('heroSub').textContent='Outlet power is switched OFF. Tap the red power icon to turn ON.';
+    }
+    $('rstBtn').style.display=(sm.lock&&!relayBusy)?'inline-flex':'none';
+
+    const tb=$('timerBadge'),tc=$('tCanBtn');
+    if(d.timer_active){tb.style.display='inline-flex';tc.style.display='inline-flex';tb.textContent=`Switching ${d.timer_target_on?'ON':'OFF'} in ${fmtDur(d.timer_remaining_sec)}`;}
+    else{tb.style.display='none';tc.style.display='none';}
+
+    $('mW').textContent=(d.power_w||0).toFixed(1)+' W';
+    $('mVA').textContent=(d.apparent_va||0).toFixed(1)+' VA apparent';
+    $('mV').textContent=(d.voltage_v||0).toFixed(1)+' V';
+    $('mPF').textContent='Power Factor '+(d.power_factor||0).toFixed(2);
+    $('mA').textContent=(d.current_a||0).toFixed(2)+' A';
+    const maxA=d.max_amps||13.5,loadPct=Math.min(100,Math.round(((d.current_a||0)/maxA)*100));
+    $('mLoad').textContent=`${loadPct}% of ${maxA} A safety limit`;
+    $('ampTxt').textContent=`${(d.current_a||0).toFixed(2)} / ${maxA} A`;
+    $('ampBar').style.width=loadPct+'%';
+    $('ampBar').style.background=loadPct>85?'var(--err)':loadPct>60?'var(--warn)':'var(--acc2)';
+    $('mRun').textContent=fmtDur(d.current_run_sec);
+    $('mDayCyc').textContent=`Today: ${d.daily_cycles||0} runs`;
+    $('mDay').textContent=(d.daily_kwh||0).toFixed(3)+' kWh';
+    $('mWk').textContent=(d.weekly_kwh||0).toFixed(3)+' kWh';
+    $('mMo').textContent=(d.monthly_kwh||0).toFixed(3)+' kWh';
+    $('mYr').textContent=(d.yearly_kwh||0).toFixed(2)+' kWh';
+    $('mLife').textContent='Lifetime: '+(d.lifetime_kwh||0).toFixed(2)+' kWh';
+    updateCosts(d);
+    $('sysQuick').textContent=`${wf.l} (${d.rssi_dbm} dBm)`;
+    $('rssiTxt').textContent=`${wf.l} (${d.rssi_dbm} dBm · ${wf.pct}%)`;
+    $('rssiBar').style.width=wf.pct+'%';
+    $('rssiBar').style.background=wf.pct>60?'var(--ok)':wf.pct>30?'var(--warn)':'var(--err)';
+    $('sysline').textContent=`Free Memory: ${d.free_heap_bytes} B · Total Cycles: ${d.total_cycles} · Queued: ${d.queued_sessions}`;
+
+    const ts=d.local_time?d.local_time.slice(11,19):new Date().toTimeString().slice(0,8);
+    liveBuf.push({t:ts,w:d.power_w||0,a:d.current_a||0,v:d.voltage_v||0});
+    if(liveBuf.length>MAX_LIVE)liveBuf.shift();
+    $('livePts').textContent=liveBuf.length+' live points';
+    drawLineChart('svgLiveP','tipLiveP',liveBuf,[{k:'w',c:'#0ea5e9'},{k:'a',c:'#f59e0b'}],{min:0,pad:true,minSpan:20,floor:0,guides:[{v:d.start_threshold_w||50,c:'#10b981'},{v:d.stop_threshold_w||15,c:'#94a3b8'}],fmt:p=>`${p.t} · ${p.w.toFixed(1)} W · ${p.a.toFixed(2)} A`});
+    drawLineChart('svgLiveV','tipLiveV',liveBuf,[{k:'v',c:'#8b5cf6'}],{h:135,pad:true,minSpan:6,dec:1,guides:[{v:105,c:'#ef4444'},{v:130,c:'#ef4444'}],fmt:p=>`${p.t} · ${p.v.toFixed(1)} V`});
+  }catch(e){}
+}
+
+function quickRange(days){
+  if(!days){$('eFrom').value='';$('eTo').value='';}
+  else{const d=new Date();d.setDate(d.getDate()-days);$('eFrom').value=d.toISOString().slice(0,10);$('eTo').value='';}
+  renderEnergy();
+}
+function setEView(v,el){
+  eView=v;document.querySelectorAll('#ePills button').forEach(b=>b.classList.remove('act'));
+  if(el)el.classList.add('act');
+  if(v==='since'&&!$('eFrom').value)quickRange(30);else renderEnergy();
+}
+async function loadEnergy(){try{const r=await fetch('/api/energy');eData=await r.json();renderEnergy();}catch(e){}}
+function renderEnergy(){
+  if(!eData)return;
+  const map=new Map();
+  (eData.days||[]).forEach(x=>{if(x&&x.d)map.set(x.d,{d:x.d,wh:+x.wh||0,r:+x.r||0,c:+x.c||0});});
+  if(eData.today&&eData.today.d)map.set(eData.today.d,{d:eData.today.d,wh:+eData.today.wh||0,r:+eData.today.r||0,c:+eData.today.c||0});
+  let days=Array.from(map.values()).sort((a,b)=>a.d-b.d);
+  const fromK=strToDKey($('eFrom').value),toK=strToDKey($('eTo').value);
+  if(fromK>0)days=days.filter(x=>x.d>=fromK);
+  if(toK>0)days=days.filter(x=>x.d<=toK);
+  const grouped=new Map();
+  days.forEach(x=>{
+    const ds=dKeyToStr(x.d);
+    const key=(eView==='day'||eView==='since')?ds:eView==='week'?('W '+weekKeyOf(x.d)):eView==='month'?ds.slice(0,7):ds.slice(0,4);
+    const g=grouped.get(key)||{lbl:key,kwh:0,r:0,c:0};
+    g.kwh+=x.wh/1000;g.r+=x.r;g.c+=x.c;grouped.set(key,g);
+  });
+  const arr=Array.from(grouped.values());
+  const totKwh=arr.reduce((a,b)=>a+b.kwh,0),totR=arr.reduce((a,b)=>a+b.r,0),totC=arr.reduce((a,b)=>a+b.c,0);
+  const avgDay=totKwh/Math.max(1,days.length);
+  $('eTotKwh').textContent=totKwh.toFixed(3)+' kWh';
+  $('eTotCost').textContent='$'+(totKwh*rate).toFixed(2);
+  $('eAvgDay').textContent=avgDay.toFixed(3)+' kWh';
+  $('eProjMo').textContent='Est/mo: $'+(avgDay*30*rate).toFixed(2);
+  $('eTotRun').textContent=fmtDur(totR);
+  $('eTotCyc').textContent=String(totC);
+  $('eChartTitle1').textContent=`Energy Use (kWh) · By ${eView[0].toUpperCase()+eView.slice(1)}`;
+  drawBarChart('svgEKwh','tipEKwh',arr,'kwh',()=>'#10b981',it=>`${it.lbl}: ${it.kwh.toFixed(3)} kWh ($${(it.kwh*rate).toFixed(2)})`,'kWh');
+  drawBarChart('svgECyc','tipECyc',arr,'c',()=>'#0ea5e9',it=>`${it.lbl}: ${it.c} runs (${fmtDur(it.r)})`,'runs');
+  const tb=$('eTbl');tb.innerHTML='';
+  if(!arr.length){tb.innerHTML='<tr><td colspan="5" class="subtxt">No recorded days in this date range yet.</td></tr>';return;}
+  arr.slice().reverse().forEach(it=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="num">${it.lbl}</td><td class="num">${it.kwh.toFixed(4)}</td><td class="num">$${(it.kwh*rate).toFixed(2)}</td><td class="num">${fmtDur(it.r)}</td><td class="num">${it.c}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+async function relay(action,extra){
+  const isPowerCmd=(action==='on'||action==='off'||action==='reset_lockout');
+  if(isPowerCmd){
+    relayBusy=true;
+    relayTarget=action;
+    const lbl=action==='off'?'Turning OFF…':(action==='on'?'Turning ON…':'Resetting…');
+    setOrbUi('pending',lbl,lbl,true);
+    const rp=$('relayPill');if(rp){rp.className='pill warn';rp.textContent=lbl;}
+  }
+  try{
+    const r=await fetch('/api/relay',{method:'POST',headers:hdrs(true),body:JSON.stringify(Object.assign({action},extra||{}))});
+    const d=await r.json();$('ctrlMsg').textContent=d.ok?(d.message||'Done!'):('Error: '+(d.error||r.status));
+  }catch(err){
+    $('ctrlMsg').textContent='Error: '+(err&&err.message?err.message:'Request failed');
+  }finally{
+    relayBusy=false;relayTarget=null;
+    await pollStatus();
+  }
+}
+async function claimPairCode(){
+  const code=$('pairCodeIn').value.trim(),url=$('pairUrlIn').value.trim();
+  if(!code){$('pairMsg').textContent='Enter the 6-digit code from your Web App first.';return;}
+  $('pairMsg').textContent='Connecting to server...';
+  const r=await fetch('/api/pair',{method:'POST',headers:hdrs(true),body:JSON.stringify({pairing_code:code,backend_url:url})});
+  const d=await r.json();
+  $('pairMsg').textContent=d.ok?(d.message||'Connecting...'):('Error: '+(d.error||r.status));
+  setTimeout(pollStatus,1200);
+}
+async function unpairPlug(){
+  if(!confirm('Disconnect this plug from the Web App? It will keep working normally in standalone mode.'))return;
+  const r=await fetch('/api/pair',{method:'POST',headers:hdrs(true),body:JSON.stringify({unpair:true})});
+  const d=await r.json();
+  $('pairMsg').textContent=d.ok?'Disconnected — now running standalone.':'Error: '+(d.error||r.status);
+  pollStatus();
+}
+function runTimer(action){const m=parseFloat($('tMin').value)||0;if(m<=0)return;relay(action,{minutes:m});}
+
+function renderSchedUi(str){
+  const parts=(str||'').split(';'),box=$('schedRows');box.innerHTML='';
+  const days=['Su','Mo','Tu','We','Th','Fr','Sa'];
+  for(let i=0;i<4;i++){
+    const m=(parts[i]||'0,06:00,127,1').match(/^(\d+),(\d+):(\d+),(\d+),(\d+)$/)||[0,'0','6','0','127','1'];
+    const en=+m[1],hh=String(+m[2]).padStart(2,'0'),mm=String(+m[3]).padStart(2,'0'),mask=+m[4],on=+m[5];
+    const row=document.createElement('div');row.className='srow';
+    row.innerHTML=`<div class="row" style="gap:8px"><label class="row" style="gap:5px;margin:0;font-size:.8rem;font-weight:700;cursor:pointer"><input type="checkbox" class="sc-en" ${en?'checked':''} style="width:auto">Rule #${i+1}</label>`+
+      `<input type="time" class="sc-tm num" value="${hh}:${mm}" style="width:112px">`+
+      `<select class="sc-on" style="width:130px"><option value="1" ${on?'selected':''}>Turn Outlet ON</option><option value="0" ${!on?'selected':''}>Turn Outlet OFF</option></select></div>`+
+      `<div class="row" style="gap:4px">${days.map((d,b)=>`<button type="button" class="dayb sc-d ${(mask&(1<<b))?'on':''}" data-b="${b}" onclick="this.classList.toggle('on')">${d}</button>`).join('')}</div>`;
+    box.appendChild(row);
+  }
+}
+function collectSchedStr(){
+  const out=[];
+  for(const r of $('schedRows').children){
+    const en=r.querySelector('.sc-en').checked?1:0;
+    const tm=r.querySelector('.sc-tm').value||'00:00';
+    const on=r.querySelector('.sc-on').value;
+    let mask=0;r.querySelectorAll('.sc-d.on').forEach(b=>{mask|=(1<<+b.dataset.b);});
+    out.push(`${en},${tm},${mask},${on}`);
+  }
+  return out.join(';');
+}
+
+async function loadSessions(){
+  const r=await fetch('/api/sessions');const arr=await r.json();
+  const tb=$('stbl');tb.innerHTML='';
+  const chartItems=arr.slice().reverse().map((s,i)=>{const sm=stopMeta(s.stop_reason);return{lbl:'#'+(i+1),wh:+s.energy_wh||0,dur:+s.duration_sec||0,c:sm.c,sl:sm.l,ts:fmtLocal(s.start_epoch)};});
+  drawBarChart('svgSess','tipSess',chartItems,'wh',it=>it.c,it=>`${it.ts} · ${it.wh.toFixed(1)} Wh · ${fmtDur(it.dur)} (${it.sl})`,'Wh');
+  if(!arr.length){tb.innerHTML='<tr><td colspan="7" class="subtxt">No pump runs recorded yet</td></tr>';return;}
+  const maxD=Math.max(1,...arr.map(x=>+x.duration_sec||0));
+  arr.forEach(s=>{
+    const tr=document.createElement('tr');
+    const pct=Math.max(5,Math.round(((+s.duration_sec||0)/maxD)*100));
+    const sm=stopMeta(s.stop_reason);
+    tr.innerHTML=`<td class="num">${fmtLocal(s.start_epoch)}</td><td class="num">${fmtDur(s.duration_sec)}<div class="bar" style="height:5px;width:85px"><div style="width:${pct}%;background:${sm.c}"></div></div></td><td class="num">${(+s.energy_wh).toFixed(1)}</td><td class="num">${(+s.avg_watts).toFixed(0)}</td><td class="num">${(+s.peak_watts).toFixed(0)}</td><td class="num">${(+s.peak_amps).toFixed(2)}</td><td><span class="pill" style="background:${sm.c}22;color:${sm.c};border-color:${sm.c}55">${sm.l}</span></td>`;
+    tb.appendChild(tr);
+  });
+}
+
+function detectTz(){
+  const iana=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+  const map={'America/Vancouver':'PST8PDT,M3.2.0,M11.1.0','America/Los_Angeles':'PST8PDT,M3.2.0,M11.1.0','America/Edmonton':'MST7MDT,M3.2.0,M11.1.0','America/Denver':'MST7MDT,M3.2.0,M11.1.0','America/Phoenix':'MST7','America/Regina':'CST6','America/Winnipeg':'CST6CDT,M3.2.0,M11.1.0','America/Chicago':'CST6CDT,M3.2.0,M11.1.0','America/Toronto':'EST5EDT,M3.2.0,M11.1.0','America/New_York':'EST5EDT,M3.2.0,M11.1.0','America/Halifax':'AST4ADT,M3.2.0,M11.1.0','Europe/London':'GMT0BST,M3.5.0/1,M10.5.0'};
+  let posix=map[iana];if(!posix){const off=Math.round(new Date().getTimezoneOffset()/60);posix=`UTC${off>=0?'+':''}${off}`;}
+  document.querySelector('[name=timezone_posix]').value=posix;
+  $('tzPreset').value=posix;
+  $('cfgMsg').textContent=`Matched ${iana||'your device'} → ${posix}. Click Save All Settings.`;
+}
+
+async function loadCfg(){
+  const r=await fetch('/api/config',{headers:hdrs(false)});
+  if(!r.ok){$('cfgMsg').textContent='Password required ('+r.status+') — tap the 🔒 icon at the top right.';return;}
+  const d=await r.json(),f=$('cfgForm');
+  Object.keys(d).forEach(k=>{if(f.elements[k])f.elements[k].value=String(d[k]);});
+  $('tzPreset').value=d.timezone_posix||'';
+  renderSchedUi(d.schedules||'');
+  $('cfgMsg').textContent='Saved settings loaded.';
+}
+async function saveCfg(ev){
+  ev.preventDefault();const f=$('cfgForm');
+  if(f.elements['schedules'])f.elements['schedules'].value=collectSchedStr();
+  const obj={};
+  for(const el of f.elements){
+    if(!el.name)continue;
+    if(el.type==='password'&&!el.value)continue;
+    if(el.type==='number')obj[el.name]=Number(el.value);
+    else if(el.value==='true'||el.value==='false')obj[el.name]=(el.value==='true');
+    else obj[el.name]=el.value;
+  }
+  const r=await fetch('/api/config',{method:'POST',headers:hdrs(true),body:JSON.stringify(obj)});
+  const d=await r.json();$('cfgMsg').textContent=d.ok?'All settings saved safely!':'Error: '+(d.error||r.status);pollStatus();
+}
+async function exportCfg(){
+  const r=await fetch('/api/config',{headers:hdrs(false)});if(!r.ok)return;
+  const blob=new Blob([JSON.stringify(await r.json(),null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='smart-pump-backup.json';a.click();
+}
+function importCfg(ev){
+  const f=ev.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{try{const d=JSON.parse(rd.result),fm=$('cfgForm');Object.keys(d).forEach(k=>{if(fm.elements[k]&&fm.elements[k].type!=='password')fm.elements[k].value=String(d[k]);});renderSchedUi(d.schedules||'');$('cfgMsg').textContent='Backup loaded — review and click Save All Settings.';}catch(e){$('cfgMsg').textContent='Invalid JSON backup file.';}};
+  rd.readAsText(f);
+}
+function uploadOta(){
+  const file=$('otaFile').files[0];if(!file){$('otaMsg').textContent='Choose a .bin file first.';return;}
+  const fd=new FormData();fd.append('firmware',file,file.name);
+  const xhr=new XMLHttpRequest();xhr.open('POST','/update',true);
+  const p=$('pw').value;if(p)xhr.setRequestHeader('X-Local-Password',p);
+  const md5=$('otaMd5').value.trim();if(md5)xhr.setRequestHeader('X-MD5',md5);
+  xhr.upload.onprogress=e=>{if(e.lengthComputable)$('otaBar').style.width=Math.round(e.loaded*100/e.total)+'%';};
+  xhr.onload=()=>{$('otaMsg').textContent=xhr.status===200?'Update installed! Plug is restarting...':'Update failed ('+xhr.status+'): '+xhr.responseText;};
+  xhr.onerror=()=>{$('otaMsg').textContent='Connection closed while restarting — refresh in 10 seconds.';};
+  $('otaMsg').textContent='Uploading firmware...';xhr.send(fd);
+}
+async function rebootDev(){
+  if(!confirm('Restart smart plug cleanly? Energy history is saved first.'))return;
+  const r=await fetch('/api/reboot',{method:'POST',headers:hdrs(true)});
+  $('otaMsg').textContent=r.ok?'Restarting plug...':'Password required ('+r.status+')';
+}
+async function loadLogs(){try{const r=await fetch('/api/logs');rawLogs=await r.text();renderLogs();}catch(e){}}
+function renderLogs(){
+  const q=($('logFilt').value||'').toLowerCase();
+  const lines=rawLogs.split('\n').filter(l=>l.trim()&&(!q||l.toLowerCase().includes(q)));
+  const box=$('logsBox');
+  if(!lines.length){box.innerHTML='<div class="subtxt">No matching log events</div>';return;}
+  box.innerHTML=lines.map(l=>{
+    const cls=l.includes('][E][')?'logE':l.includes('][W][')?'logW':l.includes('][D][')?'logD':'logI';
+    return `<div class="logrow ${cls}">${l.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`;
+  }).join('');
+}
+
+pollStatus();
+setInterval(pollStatus,2500);
+setInterval(()=>{if(curTab===4&&$('logAuto').checked)loadLogs();},3000);
+</script>
+</body>
+</html>
